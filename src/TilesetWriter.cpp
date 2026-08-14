@@ -274,28 +274,10 @@ bool TilesetWriter::writeTileset(
         double upZ    =  sinLat;
 
 
-        if (i == 538)
-{
-    std::cout << "==============================" << std::endl;
-    std::cout << "TilesetWriter - Tile 538" << std::endl;
-    std::cout << "Latitude : " << tile.centerLat << std::endl;
-    std::cout << "Longitude: " << tile.centerLon << std::endl;
-    std::cout << "Elevation: " << h << std::endl;
-    std::cout << "ECEF X: " << x << std::endl;
-    std::cout << "ECEF Y: " << y << std::endl;
-    std::cout << "ECEF Z: " << z << std::endl;
-    std::cout << "==============================" << std::endl;
-}
+        
         out << "      {\n";
 
-        // --------------------------------------------------
-        // TEMPORARY CHILD BOUNDING BOX
-        //
-        // We will fix this in STEP 2 after checking
-        // the actual GLB vertex bounds.
-        // --------------------------------------------------
-
-        // Compute tile bounds from geographic tile size
+        
 double metersPerDegLat = 111320.0;
 double metersPerDegLon = 111320.0 * std::cos(tile.centerLat * PI / 180.0);
 

@@ -8,13 +8,16 @@ import path from "path";
 Cesium.Ion.defaultAccessToken =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiIyNDZmY2UwNi0yZDc0LTRlMDYtODI5NC04MzBmMWM3NzdlNDciLCJpZCI6NDQyMjYxLCJzdWIiOiJIYXJzaW1hcjA4IiwiaXNzIjoiaHR0cHM6Ly9hcGkuY2VzaXVtLmNvbSIsImF1ZCI6IlVudGl0bGVkIiwiaWF0IjoxNzgyNzY2NDk4fQ.OxFO8YZ1QuoUOdpW0R-yAtg9K-UFsZA8MwfvFeYxLOI";
 
-// --------------------------------------------------
-// Input and output folders
-// --------------------------------------------------
-const tilesDir = "../output/tiles";
+  
+const workspace = process.argv[2];
 
-// Output folder
-const elevationsDir = "../output/elevations";
+if (!workspace) {
+  console.error("Workspace path not provided.");
+  process.exit(1);
+}
+
+const tilesDir = path.join(workspace, "terrain_input");
+const elevationsDir = path.join(workspace, "elevations");
 
 // Create output folder if it does not exist
 if (!fs.existsSync(elevationsDir)) {
