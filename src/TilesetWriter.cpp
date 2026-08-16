@@ -34,9 +34,9 @@ struct ECEF
 // Write tileset
 // --------------------------------------------------
 bool TilesetWriter::writeTileset(
-    const std::vector<Tile>& tiles,
-    const std::vector<double>& tileElevations,
-    const std::string& filename)
+    const std::vector<Tile> &tiles,
+    const std::vector<double> &tileElevations,
+    const std::string &filename)
 {
     if (tiles.empty())
     {
@@ -64,9 +64,9 @@ bool TilesetWriter::writeTileset(
     std::vector<ECEF> ecefPositions;
     ecefPositions.reserve(tiles.size());
 
-    double minX =  std::numeric_limits<double>::max();
-    double minY =  std::numeric_limits<double>::max();
-    double minZ =  std::numeric_limits<double>::max();
+    double minX = std::numeric_limits<double>::max();
+    double minY = std::numeric_limits<double>::max();
+    double minZ = std::numeric_limits<double>::max();
 
     double maxX = -std::numeric_limits<double>::max();
     double maxY = -std::numeric_limits<double>::max();
@@ -79,11 +79,11 @@ bool TilesetWriter::writeTileset(
 
     for (size_t i = 0; i < tiles.size(); ++i)
     {
-        const Tile& tile = tiles[i];
+        const Tile &tile = tiles[i];
 
         double latDeg = tile.centerLat;
         double lonDeg = tile.centerLon;
-        double h      = tileElevations[i];
+        double h = tileElevations[i];
 
         double lat = latDeg * PI / 180.0;
         double lon = lonDeg * PI / 180.0;
@@ -128,8 +128,6 @@ bool TilesetWriter::writeTileset(
         // --------------------------------------------------
         // DEBUG LOG
         // --------------------------------------------------
-
-        
     }
 
     // --------------------------------------------------
@@ -151,8 +149,6 @@ bool TilesetWriter::writeTileset(
 
     double rootHalfZ =
         (maxZ - minZ) * 0.5 + ROOT_MARGIN;
-
-    
 
     // --------------------------------------------------
     // Open output file
@@ -228,11 +224,11 @@ bool TilesetWriter::writeTileset(
 
     for (size_t i = 0; i < tiles.size(); ++i)
     {
-        const Tile& tile = tiles[i];
+        const Tile &tile = tiles[i];
 
         double lat = tile.centerLat * PI / 180.0;
         double lon = tile.centerLon * PI / 180.0;
-        double h   = tileElevations[i];
+        double h = tileElevations[i];
 
         double sinLat = std::sin(lat);
         double cosLat = std::cos(lat);
@@ -261,41 +257,38 @@ bool TilesetWriter::writeTileset(
         // ENU basis
         // --------------------------------------------------
 
-        double eastX  = -sinLon;
-        double eastY  =  cosLon;
-        double eastZ  =  0.0;
+        double eastX = -sinLon;
+        double eastY = cosLon;
+        double eastZ = 0.0;
 
         double northX = -sinLat * cosLon;
         double northY = -sinLat * sinLon;
-        double northZ =  cosLat;
+        double northZ = cosLat;
 
-        double upX    =  cosLat * cosLon;
-        double upY    =  cosLat * sinLon;
-        double upZ    =  sinLat;
+        double upX = cosLat * cosLon;
+        double upY = cosLat * sinLon;
+        double upZ = sinLat;
 
-
-        
         out << "      {\n";
 
-        
-double metersPerDegLat = 111320.0;
-double metersPerDegLon = 111320.0 * std::cos(tile.centerLat * PI / 180.0);
+        double metersPerDegLat = 111320.0;
+        double metersPerDegLon = 111320.0 * std::cos(tile.centerLat * PI / 180.0);
 
-double tileWidth  = (tile.maxLon - tile.minLon) * metersPerDegLon;
-double tileHeight = (tile.maxLat - tile.minLat) * metersPerDegLat;
+        double tileWidth = (tile.maxLon - tile.minLon) * metersPerDegLon;
+        double tileHeight = (tile.maxLat - tile.minLat) * metersPerDegLat;
 
-double halfX = tileWidth  * 0.5;
-double halfY = tileHeight * 0.5;
-double halfZ = 500.0;// enough for buildings
+        double halfX = tileWidth * 0.5;
+        double halfY = tileHeight * 0.5;
+        double halfZ = 500.0; // enough for buildings
 
-out << "        \"boundingVolume\": {\n";
-out << "          \"box\": [";
-out << "0,0," << halfZ << ",";
-out << halfX << ",0,0,";
-out << "0," << halfY << ",0,";
-out << "0,0," << halfZ;
-out << "]\n";
-out << "        },\n";
+        out << "        \"boundingVolume\": {\n";
+        out << "          \"box\": [";
+        out << "0,0," << halfZ << ",";
+        out << halfX << ",0,0,";
+        out << "0," << halfY << ",0,";
+        out << "0,0," << halfZ;
+        out << "]\n";
+        out << "        },\n";
 
         out << "        \"geometricError\": 0,\n";
 
@@ -364,4 +357,3 @@ out << "        },\n";
 
     return true;
 }
-

@@ -2,13 +2,13 @@
 <Project>
   <ProjectOutputs>
     <ProjectOutput>
-      <FullPath>C:\Users\Harsimar Kaur\Desktop\p4\terrain1\build\x64\Release\ZERO_CHECK</FullPath>
+      <FullPath>C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\build\x64\Release\ZERO_CHECK</FullPath>
     </ProjectOutput>
     <ProjectOutput>
-      <FullPath>C:\Users\Harsimar Kaur\Desktop\p4\terrain1\build\Release\osm_to_tiles.exe</FullPath>
+      <FullPath>C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\build\Release\osm_to_tiles.exe</FullPath>
     </ProjectOutput>
     <ProjectOutput>
-      <FullPath>C:\Users\Harsimar Kaur\Desktop\p4\terrain1\build\x64\Release\ALL_BUILD</FullPath>
+      <FullPath>C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\build\x64\Release\ALL_BUILD</FullPath>
     </ProjectOutput>
   </ProjectOutputs>
   <ContentFiles />

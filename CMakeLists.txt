@@ -15,7 +15,6 @@ add_executable(osm_to_tiles
     src/OsmReader.cpp
     # src/CoordinateConverter.cpp
     # src/MeshBuilder.cpp
-    # src/OBJWriter.cpp
     # src/GLTFWriter.cpp
     src/tinygltf_impl.cpp
     src/TileBuilder.cpp
@@ -25,4 +24,5 @@ add_executable(osm_to_tiles
     src/GLTFWriter.cpp
      src/B3DMWriter.cpp
      src/TilesetWriter.cpp
+     src/ExternalTilesetWriter.cpp
  )

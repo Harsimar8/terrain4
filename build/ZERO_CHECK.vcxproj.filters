@@ -1,13 +1,13 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <CustomBuild Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\build\CMakeFiles\b27842b7c72a275d5ccd5d8b46514f58\generate.stamp.rule">
+    <CustomBuild Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\build\CMakeFiles\963452f5a4a336acb3f6d94e0a19f0e4\generate.stamp.rule">
       <Filter>CMake Rules</Filter>
     </CustomBuild>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="CMake Rules">
-      <UniqueIdentifier>{D0E48D54-CDD4-369E-9EFB-2F4936EAD4A6}</UniqueIdentifier>
+      <UniqueIdentifier>{FDB59666-BF6A-3D24-8962-1213EB01041C}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

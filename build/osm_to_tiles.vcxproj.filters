@@ -1,43 +1,46 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClCompile Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\src\main.cpp">
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\src\OsmReader.cpp">
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\OsmReader.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\src\tinygltf_impl.cpp">
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\tinygltf_impl.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\src\TileBuilder.cpp">
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\TileBuilder.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\src\TerrainInputWriter.cpp">
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\TerrainInputWriter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\src\CoordinateConverter.cpp">
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\CoordinateConverter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\src\MeshBuilder.cpp">
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\MeshBuilder.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\src\GLTFWriter.cpp">
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\GLTFWriter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\src\B3DMWriter.cpp">
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\B3DMWriter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\src\TilesetWriter.cpp">
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\TilesetWriter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\ExternalTilesetWriter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <CustomBuild Include="C:\Users\Harsimar Kaur\Desktop\p4\terrain1\CMakeLists.txt" />
+    <CustomBuild Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\CMakeLists.txt" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Source Files">
-      <UniqueIdentifier>{BF92BF04-C915-360D-B106-41577178872A}</UniqueIdentifier>
+      <UniqueIdentifier>{681C17AE-ED5F-3CAC-8C8F-3D37F815A589}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

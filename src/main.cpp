@@ -13,6 +13,7 @@
 #include "TilesetWriter.h"
 #include "iomanip"
 #include <filesystem>
+#include "ExternalTilesetWriter.h"
 
 
 namespace fs = std::filesystem;
@@ -84,6 +85,7 @@ void option2_GenerateTerrainInput();
 void option3_GenerateElevation();
 void option4_GenerateGLB();
 void option5_GenerateB3DM();
+void option6_ExternalGLB();
 
 std::string chooseOSMFile()
 {
@@ -869,6 +871,400 @@ void option5_GenerateB3DM()
 }
 
 
+void option6_ExternalGLB()
+{
+    std::cout
+        << "\n==================================================\n";
+    std::cout
+        << "OPTION 6 : Convert External GLB to 3D Tile\n";
+    std::cout
+        << "==================================================\n";
+
+    // --------------------------------------------------
+    // 1. External GLB directory
+    // --------------------------------------------------
+
+    const fs::path externalDir = "../external";
+
+    if (!fs::exists(externalDir))
+    {
+        fs::create_directories(externalDir);
+
+        std::cout
+            << "\nExternal folder created:\n"
+            << externalDir.string()
+            << "\n";
+
+        std::cout
+            << "\nPut your .glb file inside it and run Option 6 again.\n";
+
+        return;
+    }
+
+    // --------------------------------------------------
+    // 2. Find GLB files
+    // --------------------------------------------------
+
+    std::vector<fs::path> glbFiles;
+
+    for (const auto& entry :
+         fs::directory_iterator(externalDir))
+    {
+        if (!entry.is_regular_file())
+            continue;
+
+        std::string ext =
+            entry.path().extension().string();
+
+        if (ext == ".glb" || ext == ".GLB")
+        {
+            glbFiles.push_back(entry.path());
+        }
+    }
+
+    if (glbFiles.empty())
+    {
+        std::cout
+            << "\nNo GLB files found in:\n"
+            << externalDir.string()
+            << "\n";
+
+        std::cout
+            << "\nPlease put a .glb file there.\n";
+
+        return;
+    }
+
+    // --------------------------------------------------
+    // 3. Show available GLBs
+    // --------------------------------------------------
+
+    std::cout
+        << "\nAvailable external GLB files:\n\n";
+
+    for (size_t i = 0; i < glbFiles.size(); ++i)
+    {
+        std::cout
+            << i + 1
+            << ". "
+            << glbFiles[i].filename().string()
+            << "\n";
+    }
+
+    int choice;
+
+    std::cout << "\nSelect GLB: ";
+    std::cin >> choice;
+
+    if (choice < 1 ||
+        choice > static_cast<int>(glbFiles.size()))
+    {
+        std::cout << "Invalid choice.\n";
+        return;
+    }
+
+    fs::path glbPath =
+        glbFiles[choice - 1];
+
+    // --------------------------------------------------
+    // 4. Automatically use GLB filename
+    // --------------------------------------------------
+
+    std::string modelName =
+        glbPath.stem().string();
+
+    std::cout
+        << "\nSelected GLB: "
+        << glbPath.filename().string()
+        << "\n";
+
+    // --------------------------------------------------
+    // 5. Ask latitude / longitude
+    // --------------------------------------------------
+
+    double latitude;
+    double longitude;
+
+    std::cout << "\nEnter Latitude: ";
+    std::cin >> latitude;
+
+    std::cout << "Enter Longitude: ";
+    std::cin >> longitude;
+
+    // --------------------------------------------------
+    // 6. Create this GLB's own output directory
+    // --------------------------------------------------
+
+    fs::path outputDir =
+        "../output/" + modelName;
+
+    fs::path terrainInputDir =
+        outputDir / "terrain_input";
+
+    fs::path elevationsDir =
+        outputDir / "elevations";
+
+    fs::create_directories(
+        terrainInputDir);
+
+    fs::create_directories(
+        elevationsDir);
+
+    std::cout
+        << "\nWorkspace:\n"
+        << outputDir.string()
+        << "\n";
+
+    // --------------------------------------------------
+    // 7. Save terrain input
+    // --------------------------------------------------
+
+    fs::path terrainInputFile =
+        terrainInputDir /
+        "terrain_input.json";
+
+    std::ofstream terrainInput(
+        terrainInputFile);
+
+    if (!terrainInput)
+    {
+        std::cout
+            << "\nCannot create terrain input file.\n";
+
+        return;
+    }
+
+    terrainInput
+        << "{\n"
+        << "  \"latitude\": "
+        << latitude
+        << ",\n"
+        << "  \"longitude\": "
+        << longitude
+        << "\n"
+        << "}\n";
+
+    terrainInput.close();
+
+    // --------------------------------------------------
+    // 8. Get terrain elevation
+    //
+    // Uses:
+    // elevations/samplePointTerrain.js
+    // --------------------------------------------------
+
+    std::cout
+        << "\nFinding terrain elevation...\n";
+
+    std::string command =
+        "node ../elevations/samplePointTerrain.js " +
+        std::to_string(latitude) +
+        " " +
+        std::to_string(longitude);
+
+    FILE* pipe =
+        _popen(
+            command.c_str(),
+            "r");
+
+    if (!pipe)
+    {
+        std::cout
+            << "\nCould not start terrain sampler.\n";
+
+        return;
+    }
+
+    char buffer[256];
+
+    std::string samplerOutput;
+
+    while (fgets(
+        buffer,
+        sizeof(buffer),
+        pipe))
+    {
+        std::string line(buffer);
+
+        std::cout << line;
+
+        samplerOutput += line;
+    }
+
+    int result =
+        _pclose(pipe);
+
+    if (result != 0)
+    {
+        std::cout
+            << "\nTerrain sampling failed.\n";
+
+        return;
+    }
+
+    // --------------------------------------------------
+    // 9. Extract ELEVATION=xxxxx
+    // --------------------------------------------------
+
+    std::regex elevationRegex(
+        R"(ELEVATION=([-0-9.eE+]+))");
+
+    std::smatch match;
+
+    if (!std::regex_search(
+            samplerOutput,
+            match,
+            elevationRegex))
+    {
+        std::cout
+            << "\nCould not read elevation from sampler.\n";
+
+        return;
+    }
+
+    double elevation =
+        std::stod(match[1].str());
+
+    std::cout
+        << "\nTerrain elevation: "
+        << elevation
+        << " meters\n";
+
+    // --------------------------------------------------
+    // 10. Save elevation JSON
+    // --------------------------------------------------
+
+    fs::path elevationFile =
+        elevationsDir /
+        "elevation.json";
+
+    std::ofstream elevationOut(
+        elevationFile);
+
+    if (!elevationOut)
+    {
+        std::cout
+            << "\nCannot create elevation file.\n";
+
+        return;
+    }
+
+    elevationOut
+        << "{\n"
+        << "  \"latitude\": "
+        << latitude
+        << ",\n"
+        << "  \"longitude\": "
+        << longitude
+        << ",\n"
+        << "  \"elevation\": "
+        << elevation
+        << "\n"
+        << "}\n";
+
+    elevationOut.close();
+
+    // --------------------------------------------------
+    // 11. Convert GLB -> B3DM
+    // --------------------------------------------------
+
+    fs::path b3dmFile =
+        outputDir /
+        (modelName + ".b3dm");
+
+    std::cout
+        << "\nConverting GLB -> B3DM...\n";
+
+    B3DMWriter b3dmWriter;
+
+    if (!b3dmWriter.writeB3DM(
+            glbPath.string(),
+            b3dmFile.string()))
+    {
+        std::cout
+            << "\nGLB -> B3DM conversion failed.\n";
+
+        return;
+    }
+
+    std::cout
+        << "B3DM created:\n"
+        << b3dmFile.string()
+        << "\n";
+
+    // --------------------------------------------------
+    // 12. Create tileset.json
+    // --------------------------------------------------
+
+    fs::path tilesetFile =
+        outputDir /
+        "tileset.json";
+
+    ExternalTilesetWriter writer;
+
+    if (!writer.writeTileset(
+            b3dmFile.filename().string(),
+            latitude,
+            longitude,
+            elevation,
+            tilesetFile.string()))
+    {
+        std::cout
+            << "\nFailed to create tileset.json.\n";
+
+        return;
+    }
+
+    // --------------------------------------------------
+    // 13. Done
+    // --------------------------------------------------
+
+    std::cout
+        << "\n==================================================\n";
+
+    std::cout
+        << "EXTERNAL 3D TILE CREATED SUCCESSFULLY\n";
+
+    std::cout
+        << "==================================================\n";
+
+    std::cout
+        << "\nGLB       : "
+        << glbPath.filename().string()
+        << "\n";
+
+    std::cout
+        << "Latitude  : "
+        << latitude
+        << "\n";
+
+    std::cout
+        << "Longitude : "
+        << longitude
+        << "\n";
+
+    std::cout
+        << "Elevation : "
+        << elevation
+        << " m\n";
+
+    std::cout
+        << "\nOutput:\n"
+        << outputDir.string()
+        << "\n";
+
+    std::cout
+        << "\nFiles created:\n"
+        << "  "
+        << modelName
+        << ".b3dm\n"
+        << "  tileset.json\n"
+        << "  terrain_input/terrain_input.json\n"
+        << "  elevations/elevation.json\n";
+
+    std::cout
+        << "\n==================================================\n";
+}
 
 int main()
 {
@@ -882,7 +1278,9 @@ int main()
         std::cout << "3. Generate elevation JSON only\n";
         std::cout << "4. Generate GLB models only\n";
         std::cout << "5. Convert GLB models to B3DM\n";
-        std::cout << "6. Exit\n\n";
+        std::cout << "6. Convert external GLB to 3D Tile\n";
+std::cout << "7. Merge external GLB into existing tileset\n";
+std::cout << "8. Exit\n\n";
 
         int choice;
         std::cout << "Enter choice: ";
@@ -911,7 +1309,16 @@ int main()
                 break;
 
             case 6:
-                return 0;
+    option6_ExternalGLB();
+    break;
+
+case 7:
+    std::cout
+        << "\nOption 7 will be implemented next.\n";
+    break;
+
+case 8:
+    return 0;
 
             default:
                 std::cout << "Invalid choice.\n";
