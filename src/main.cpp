@@ -14,6 +14,7 @@
 #include "iomanip"
 #include <filesystem>
 #include "ExternalTilesetWriter.h"
+#include "TilesetMerger.h"
 
 
 namespace fs = std::filesystem;
@@ -86,6 +87,7 @@ void option3_GenerateElevation();
 void option4_GenerateGLB();
 void option5_GenerateB3DM();
 void option6_ExternalGLB();
+void option7_MergeExternalGLB();
 
 std::string chooseOSMFile()
 {
@@ -1266,6 +1268,461 @@ void option6_ExternalGLB()
         << "\n==================================================\n";
 }
 
+void option7_MergeExternalGLB()
+{
+    std::cout
+        << "\n==================================================\n";
+
+    std::cout
+        << "OPTION 7 : Merge External GLB into Existing Tileset\n";
+
+    std::cout
+        << "==================================================\n";
+
+
+    // --------------------------------------------------
+    // 1. Select OSM workspace
+    // --------------------------------------------------
+
+    std::string osmFile =
+        chooseOSMFile();
+
+    std::string workspace =
+        "../output/" +
+        getWorkspaceName(osmFile);
+
+    fs::path workspacePath =
+        workspace;
+
+    fs::path tilesetFile =
+        workspacePath /
+        "tileset.json";
+
+    fs::path b3dmDir =
+        workspacePath /
+        "b3dm";
+
+
+    std::cout
+        << "\nOSM workspace:\n"
+        << workspace
+        << "\n";
+
+
+    // --------------------------------------------------
+    // 2. Make sure OSM tileset exists
+    // --------------------------------------------------
+
+    if (!fs::exists(tilesetFile))
+    {
+        std::cout
+            << "\nExisting tileset.json was not found.\n";
+
+        std::cout
+            << "\nThe OSM 3D Tiles pipeline must be generated first.\n";
+
+        std::cout
+            << "\nRunning Option 1...\n";
+
+
+        int result =
+            option1_CompletePipeline();
+
+        if (result != 0)
+        {
+            std::cout
+                << "\nFailed to generate OSM tileset.\n";
+
+            return;
+        }
+
+
+        if (!fs::exists(tilesetFile))
+        {
+            std::cout
+                << "\nOSM tileset.json was still not found.\n";
+
+            return;
+        }
+    }
+    else
+    {
+        std::cout
+            << "\nExisting tileset.json found.\n";
+
+        std::cout
+            << "Using existing OSM tileset.\n";
+    }
+
+
+    // --------------------------------------------------
+    // 3. Create b3dm directory
+    // --------------------------------------------------
+
+    fs::create_directories(
+        b3dmDir
+    );
+
+
+    // --------------------------------------------------
+    // 4. Find external GLB
+    // --------------------------------------------------
+
+    const fs::path externalDir =
+        "../external";
+
+    if (!fs::exists(externalDir))
+    {
+        fs::create_directories(
+            externalDir
+        );
+
+        std::cout
+            << "\nExternal folder created:\n"
+            << externalDir.string()
+            << "\n";
+
+        std::cout
+            << "\nPut your .glb file inside it and run Option 7 again.\n";
+
+        return;
+    }
+
+
+    std::vector<fs::path> glbFiles;
+
+
+    for (const auto& entry :
+         fs::directory_iterator(externalDir))
+    {
+        if (!entry.is_regular_file())
+            continue;
+
+        std::string extension =
+            entry.path()
+                .extension()
+                .string();
+
+        if (extension == ".glb" ||
+            extension == ".GLB")
+        {
+            glbFiles.push_back(
+                entry.path()
+            );
+        }
+    }
+
+
+    if (glbFiles.empty())
+    {
+        std::cout
+            << "\nNo GLB files found in:\n"
+            << externalDir.string()
+            << "\n";
+
+        std::cout
+            << "\nPlease put a .glb file there.\n";
+
+        return;
+    }
+
+
+    // --------------------------------------------------
+    // 5. Show GLB files
+    // --------------------------------------------------
+
+    std::cout
+        << "\nAvailable external GLB files:\n\n";
+
+
+    for (size_t i = 0;
+         i < glbFiles.size();
+         ++i)
+    {
+        std::cout
+            << i + 1
+            << ". "
+            << glbFiles[i]
+                .filename()
+                .string()
+            << "\n";
+    }
+
+
+    int choice;
+
+    std::cout
+        << "\nSelect GLB: ";
+
+    std::cin
+        >> choice;
+
+
+    if (choice < 1 ||
+        choice >
+        static_cast<int>(
+            glbFiles.size()))
+    {
+        std::cout
+            << "Invalid choice.\n";
+
+        return;
+    }
+
+
+    fs::path glbPath =
+        glbFiles[choice - 1];
+
+
+    std::string modelName =
+        glbPath.stem().string();
+
+
+    std::cout
+        << "\nSelected GLB: "
+        << glbPath.filename().string()
+        << "\n";
+
+
+    // --------------------------------------------------
+    // 6. Ask latitude / longitude
+    // --------------------------------------------------
+
+    double latitude;
+    double longitude;
+
+
+    std::cout
+        << "\nEnter Latitude: ";
+
+    std::cin
+        >> latitude;
+
+
+    std::cout
+        << "Enter Longitude: ";
+
+    std::cin
+        >> longitude;
+
+
+    // --------------------------------------------------
+    // 7. Terrain elevation
+    // --------------------------------------------------
+
+    std::cout
+        << "\nFinding terrain elevation...\n";
+
+
+    std::string command =
+        "node ../elevations/samplePointTerrain.js " +
+        std::to_string(latitude) +
+        " " +
+        std::to_string(longitude);
+
+
+    FILE* pipe =
+        _popen(
+            command.c_str(),
+            "r"
+        );
+
+
+    if (!pipe)
+    {
+        std::cout
+            << "\nCould not start terrain sampler.\n";
+
+        return;
+    }
+
+
+    char buffer[256];
+
+    std::string samplerOutput;
+
+
+    while (fgets(
+        buffer,
+        sizeof(buffer),
+        pipe))
+    {
+        std::string line(buffer);
+
+        std::cout
+            << line;
+
+        samplerOutput += line;
+    }
+
+
+    int result =
+        _pclose(pipe);
+
+
+    if (result != 0)
+    {
+        std::cout
+            << "\nTerrain sampling failed.\n";
+
+        return;
+    }
+
+
+    // --------------------------------------------------
+    // 8. Extract elevation
+    // --------------------------------------------------
+
+    std::regex elevationRegex(
+        R"(ELEVATION=([-0-9.eE+]+))"
+    );
+
+
+    std::smatch match;
+
+
+    if (!std::regex_search(
+            samplerOutput,
+            match,
+            elevationRegex))
+    {
+        std::cout
+            << "\nCould not read elevation from sampler.\n";
+
+        return;
+    }
+
+
+    double elevation =
+        std::stod(
+            match[1].str()
+        );
+
+
+    std::cout
+        << "\nTerrain elevation: "
+        << elevation
+        << " meters\n";
+
+
+    // --------------------------------------------------
+    // 9. Create external B3DM
+    //
+    // IMPORTANT:
+    // Put it directly into the OSM workspace
+    // b3dm directory.
+    // --------------------------------------------------
+
+    fs::path b3dmFile =
+        b3dmDir /
+        (modelName + ".b3dm");
+
+
+    std::cout
+        << "\nConverting GLB -> B3DM...\n";
+
+
+    B3DMWriter b3dmWriter;
+
+
+    if (!b3dmWriter.writeB3DM(
+            glbPath.string(),
+            b3dmFile.string()))
+    {
+        std::cout
+            << "\nGLB -> B3DM conversion failed.\n";
+
+        return;
+    }
+
+
+    std::cout
+        << "B3DM created:\n"
+        << b3dmFile.string()
+        << "\n";
+
+
+    // --------------------------------------------------
+    // 10. Merge into existing tileset
+    // --------------------------------------------------
+
+    std::cout
+        << "\nAdding external B3DM to tileset...\n";
+
+
+    TilesetMerger merger;
+
+
+    if (!merger.addExternalB3DM(
+            tilesetFile.string(),
+            b3dmFile.filename().string(),
+            latitude,
+            longitude,
+            elevation))
+    {
+        std::cout
+            << "\nFailed to merge external B3DM.\n";
+
+        return;
+    }
+
+
+    // --------------------------------------------------
+    // 11. Done
+    // --------------------------------------------------
+
+    std::cout
+        << "\n==================================================\n";
+
+    std::cout
+        << "OPTION 7 COMPLETED SUCCESSFULLY\n";
+
+    std::cout
+        << "==================================================\n";
+
+
+    std::cout
+        << "\nOSM tileset:\n"
+        << tilesetFile.string()
+        << "\n";
+
+
+    std::cout
+        << "\nExternal model:\n"
+        << b3dmFile.string()
+        << "\n";
+
+
+    std::cout
+        << "\nLatitude  : "
+        << latitude
+        << "\n";
+
+
+    std::cout
+        << "Longitude : "
+        << longitude
+        << "\n";
+
+
+    std::cout
+        << "Elevation : "
+        << elevation
+        << " m\n";
+
+
+    std::cout
+        << "\nThe final tileset now contains:\n"
+        << "  OSM B3DM tiles\n"
+        << "  "
+        << modelName
+        << ".b3dm\n";
+
+
+    std::cout
+        << "\n==================================================\n";
+}
+
 int main()
 {
     while (true)
@@ -1313,8 +1770,7 @@ std::cout << "8. Exit\n\n";
     break;
 
 case 7:
-    std::cout
-        << "\nOption 7 will be implemented next.\n";
+    option7_MergeExternalGLB();
     break;
 
 case 8:
