@@ -1,0 +1,10 @@
+^C:\USERS\DELL\DESKTOP\ARI_TASKS\15AUG\NEW_TERRAIN\BUILD\CMAKEFILES\963452F5A4A336ACB3F6D94E0A19F0E4\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/Dell/Desktop/ari_tasks/15aug/new_terrain -BC:/Users/Dell/Desktop/ari_tasks/15aug/new_terrain/build --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/Users/Dell/Desktop/ari_tasks/15aug/new_terrain/build/terrain.slnx
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
