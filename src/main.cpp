@@ -17,7 +17,6 @@
 #include <vector>
 #include "ExternalTilesetWriter.h"
 
-
 namespace fs = std::filesystem;
 
 // --------------------------------------------------
@@ -28,7 +27,6 @@ struct TerrainData
     double tileCenterElevation = 0.0;
     std::unordered_map<int, double> buildingElevations;
 };
-
 
 TerrainData loadTerrainData(const std::string &filename)
 {
@@ -48,8 +46,7 @@ TerrainData loadTerrainData(const std::string &filename)
     std::string text = buffer.str();
 
     std::regex centerRegex(
-        R"REGEX("tileCenterElevation"\s*:\s*([-0-9.]+))REGEX"
-    );
+        R"REGEX("tileCenterElevation"\s*:\s*([-0-9.]+))REGEX");
 
     std::smatch match;
 
@@ -60,15 +57,13 @@ TerrainData loadTerrainData(const std::string &filename)
 
     // FIXED REGEX
     std::regex entryRegex(
-        R"REGEX("([0-9]+)"\s*:\s*([-0-9.]+))REGEX"
-    );
+        R"REGEX("([0-9]+)"\s*:\s*([-0-9.]+))REGEX");
 
     auto begin =
         std::sregex_iterator(
             text.begin(),
             text.end(),
-            entryRegex
-        );
+            entryRegex);
 
     auto end = std::sregex_iterator();
 
@@ -88,6 +83,7 @@ void option3_GenerateElevation();
 void option4_GenerateGLB();
 void option5_GenerateB3DM();
 void option6_ExternalGLBTo3DTiles();
+void option7_AddExternalGLBToExistingTileset();
 
 std::string chooseOSMFile()
 {
@@ -102,18 +98,21 @@ std::string chooseOSMFile()
 
     switch (choice)
     {
-        case 1: return "../data/dehradun_buildings.osm";
-        case 2: return "../data/jaipur_buildings.osm";
-        case 3: return "../data/test.osm";
-        default: return "../data/dehradun_buildings.osm";
+    case 1:
+        return "../data/dehradun_buildings.osm";
+    case 2:
+        return "../data/jaipur_buildings.osm";
+    case 3:
+        return "../data/test.osm";
+    default:
+        return "../data/dehradun_buildings.osm";
     }
 }
 
-
-std::string getWorkspaceName(const std::string& osmFile)
+std::string getWorkspaceName(const std::string &osmFile)
 {
     fs::path p(osmFile);
-    return p.stem().string();      // dehradun_buildings.osm -> dehradun_buildings
+    return p.stem().string(); // dehradun_buildings.osm -> dehradun_buildings
 }
 std::string chooseExternalGLB()
 {
@@ -129,10 +128,9 @@ std::string chooseExternalGLB()
         return "";
     }
 
-
     std::vector<fs::path> glbFiles;
 
-    for (const auto& entry :
+    for (const auto &entry :
          fs::directory_iterator(glbDirectory))
     {
         if (!entry.is_regular_file())
@@ -144,7 +142,6 @@ std::string chooseExternalGLB()
         }
     }
 
-
     if (glbFiles.empty())
     {
         std::cout
@@ -155,17 +152,13 @@ std::string chooseExternalGLB()
         return "";
     }
 
-
     std::sort(
         glbFiles.begin(),
-        glbFiles.end()
-    );
-
+        glbFiles.end());
 
     std::cout
         << "\nAvailable external GLB models:\n"
         << "----------------------------------------\n";
-
 
     for (size_t i = 0;
          i < glbFiles.size();
@@ -178,10 +171,8 @@ std::string chooseExternalGLB()
             << "\n";
     }
 
-
     std::cout
         << "\n0. Cancel\n\n";
-
 
     int choice;
 
@@ -190,14 +181,12 @@ std::string chooseExternalGLB()
 
     std::cin >> choice;
 
-
     if (choice == 0)
         return "";
 
-
     if (choice < 1 ||
         choice >
-        static_cast<int>(glbFiles.size()))
+            static_cast<int>(glbFiles.size()))
     {
         std::cout
             << "Invalid selection.\n";
@@ -205,106 +194,89 @@ std::string chooseExternalGLB()
         return "";
     }
 
-
     return glbFiles[choice - 1].string();
 }
 
-
-
 int option1_CompletePipeline()
 {
-     OsmReader reader;
+    OsmReader reader;
 
-std::string osmFile = chooseOSMFile();
+    std::string osmFile = chooseOSMFile();
 
+    if (!reader.load(osmFile))
+    {
+        std::cout << "Cannot open OSM file" << std::endl;
+        return 1;
+    }
 
+    std::string workspace = "../output/" + getWorkspaceName(osmFile);
 
+    fs::create_directories(workspace + "/terrain_input");
+    fs::create_directories(workspace + "/elevations");
+    fs::create_directories(workspace + "/glb");
+    fs::create_directories(workspace + "/b3dm");
+    fs::create_directories(workspace + "/merged_glb");
 
-if (!reader.load(osmFile))
-{
-    std::cout << "Cannot open OSM file" << std::endl;
-    return 1;
-}
-
-std::string workspace = "../output/" + getWorkspaceName(osmFile);
-
-fs::create_directories(workspace + "/terrain_input");
-fs::create_directories(workspace + "/elevations");
-fs::create_directories(workspace + "/glb");
-fs::create_directories(workspace + "/b3dm");
-fs::create_directories(workspace + "/merged_glb");
-
-std::cout << "Workspace: " << workspace << std::endl;
-
-
+    std::cout << "Workspace: " << workspace << std::endl;
 
     const auto &nodes = reader.getNodes();
     const auto &buildings = reader.getBuildings();
     int heightCount = 0;
-int levelCount = 0;
+    int levelCount = 0;
 
-std::cout << "\nBuildings that contain height or levels tags:\n";
+    std::cout << "\nBuildings that contain height or levels tags:\n";
 
-
-std::cout << "\nBuildings with height tag: " << heightCount << std::endl;
-std::cout << "Buildings with levels tag: " << levelCount << std::endl;
-
+    std::cout << "\nBuildings with height tag: " << heightCount << std::endl;
+    std::cout << "Buildings with levels tag: " << levelCount << std::endl;
 
     TileBuilder tileBuilder;
     auto tiles = tileBuilder.buildTiles(buildings, nodes, 250.0);
 
     // --------------------------------------------------
-// Generate terrain input JSON files
-// --------------------------------------------------
-for (size_t tileIndex = 0; tileIndex < tiles.size(); ++tileIndex)
-{
-    std::string terrainFile =
-        workspace + "/terrain_input/tile_" +
-        std::to_string(tileIndex) +
-        "_terrain_input.json";
+    // Generate terrain input JSON files
+    // --------------------------------------------------
+    for (size_t tileIndex = 0; tileIndex < tiles.size(); ++tileIndex)
+    {
+        std::string terrainFile =
+            workspace + "/terrain_input/tile_" +
+            std::to_string(tileIndex) +
+            "_terrain_input.json";
 
-    writeTileTerrainInput(
-        tiles[tileIndex],
-        buildings,
-        nodes,
-        terrainFile
-    );
-}
+        writeTileTerrainInput(
+            tiles[tileIndex],
+            buildings,
+            nodes,
+            terrainFile);
+    }
 
-std::cout << "Terrain input JSON files generated: "
-          << tiles.size()
-          << std::endl;
+    std::cout << "Terrain input JSON files generated: "
+              << tiles.size()
+              << std::endl;
 
+    // --------------------------------------------------
+    // Generate elevation JSON files automatically
+    // --------------------------------------------------
+    std::cout << "Sampling terrain elevations..." << std::endl;
 
-          // --------------------------------------------------
-// Generate elevation JSON files automatically
-// --------------------------------------------------
-std::cout << "Sampling terrain elevations..." << std::endl;
+    std::string command =
+        "node ../elevations/sampleTerrain.js \"" +
+        workspace +
+        "\"";
 
-std::string command =
-    "node ../elevations/sampleTerrain.js \"" +
-    workspace +
-    "\"";
+    int result = system(command.c_str());
+    if (result != 0)
+    {
+        std::cout << "Terrain sampling failed." << std::endl;
+        return 1;
+    }
 
-int result = system(command.c_str());
-if (result != 0)
-{
-    std::cout << "Terrain sampling failed." << std::endl;
-    return 1;
-}
-
-std::cout << "Elevation JSON files generated." << std::endl;
-
-
-
+    std::cout << "Elevation JSON files generated." << std::endl;
 
     std::cout << "Total buildings: " << buildings.size() << std::endl;
     std::cout << "Total tiles: " << tiles.size() << std::endl;
 
-    
     size_t totalAssigned = 0;
     std::vector<double> tileElevations(tiles.size(), 0.0);
-
 
     for (size_t tileIndex = 0; tileIndex < tiles.size(); ++tileIndex)
     {
@@ -320,15 +292,12 @@ std::cout << "Elevation JSON files generated." << std::endl;
         TerrainData terrain =
             loadTerrainData(elevationFile);
 
-
-         tileElevations[tileIndex] = terrain.tileCenterElevation;   
-          
+        tileElevations[tileIndex] = terrain.tileCenterElevation;
 
         CoordinateConverter converter(
             tile.centerLat,
             tile.centerLon);
 
-       
         MeshBuilder mesh;
         gCurrentTileIndex = static_cast<int>(tileIndex);
 
@@ -345,14 +314,11 @@ std::cout << "Elevation JSON files generated." << std::endl;
                 if (it == nodes.end())
                     continue;
 
-            Point2D pt = converter.toLocal(
-    it->second.lat,
-    it->second.lon);
+                Point2D pt = converter.toLocal(
+                    it->second.lat,
+                    it->second.lon);
 
-polygon.push_back(pt);
-
-
-
+                polygon.push_back(pt);
             }
 
             if (polygon.size() < 3)
@@ -365,48 +331,38 @@ polygon.push_back(pt);
             else if (b.levels > 0)
                 h = b.levels * 3.0;
 
+            if (b.id == 1435819526)
+            {
+                std::cout << "\n===== TEST BUILDING =====" << std::endl;
+                std::cout << "OSM ID: " << b.id << std::endl;
+                std::cout << "Levels: " << b.levels << std::endl;
+                std::cout << "Final height: " << h << " m" << std::endl;
 
-            
+                if (!b.nodeIds.empty())
+                {
+                    auto it = nodes.find(b.nodeIds[0]);
+                    if (it != nodes.end())
+                    {
+                        std::cout << std::fixed << std::setprecision(8);
+                        std::cout << "Latitude:  " << it->second.lat << std::endl;
+                        std::cout << "Longitude: " << it->second.lon << std::endl;
+                    }
+                }
 
-
-if (b.id == 1435819526)
-{
-    std::cout << "\n===== TEST BUILDING =====" << std::endl;
-    std::cout << "OSM ID: " << b.id << std::endl;
-    std::cout << "Levels: " << b.levels << std::endl;
-    std::cout << "Final height: " << h << " m" << std::endl;
-
-    if (!b.nodeIds.empty())
-    {
-        auto it = nodes.find(b.nodeIds[0]);
-        if (it != nodes.end())
-        {
-            std::cout << std::fixed << std::setprecision(8);
-            std::cout << "Latitude:  " << it->second.lat << std::endl;
-            std::cout << "Longitude: " << it->second.lon << std::endl;
-        }
-    }
-
-    std::cout << "=========================\n" << std::endl;
-}
-
-
+                std::cout << "=========================\n"
+                          << std::endl;
+            }
 
             double buildingTerrain = terrain.tileCenterElevation;
 
             auto e = terrain.buildingElevations.find(b.id);
 
-
-            
-
-if (e != terrain.buildingElevations.end())
-    buildingTerrain = e->second;
+            if (e != terrain.buildingElevations.end())
+                buildingTerrain = e->second;
 
             double shiftedTerrain =
                 buildingTerrain -
                 terrain.tileCenterElevation;
-
-                
 
             mesh.appendExtrudedBuilding(
                 polygon,
@@ -414,56 +370,50 @@ if (e != terrain.buildingElevations.end())
                 shiftedTerrain);
         }
 
-        
         if (mesh.getVertices().empty())
-    continue;
+            continue;
 
-// -----------------------------
-// GLB
-// -----------------------------
+        // -----------------------------
+        // GLB
+        // -----------------------------
 
-GLTFWriter gltfWriter;
+        GLTFWriter gltfWriter;
 
-std::string glbFile =
-    workspace + "/glb/tile_" +
-    std::to_string(tileIndex) +
-    ".glb";
+        std::string glbFile =
+            workspace + "/glb/tile_" +
+            std::to_string(tileIndex) +
+            ".glb";
 
-if (!gltfWriter.writeGLB(mesh, glbFile))
-{
-    std::cout
-        << "Failed GLB: "
-        << glbFile
-        << std::endl;
+        if (!gltfWriter.writeGLB(mesh, glbFile))
+        {
+            std::cout
+                << "Failed GLB: "
+                << glbFile
+                << std::endl;
 
-    continue;
-}
+            continue;
+        }
 
-// -----------------------------
-// B3DM
-// -----------------------------
+        // -----------------------------
+        // B3DM
+        // -----------------------------
 
-B3DMWriter b3dmWriter;
+        B3DMWriter b3dmWriter;
 
-std::string b3dmFile =
-    workspace + "/b3dm/tile_" +
-    std::to_string(tileIndex) +
-    ".b3dm";
+        std::string b3dmFile =
+            workspace + "/b3dm/tile_" +
+            std::to_string(tileIndex) +
+            ".b3dm";
 
-if (!b3dmWriter.writeB3DM(glbFile, b3dmFile))
-{
-    std::cout
-        << "Failed B3DM: "
-        << b3dmFile
-        << std::endl;
+        if (!b3dmWriter.writeB3DM(glbFile, b3dmFile))
+        {
+            std::cout
+                << "Failed B3DM: "
+                << b3dmFile
+                << std::endl;
 
-    continue;
-}
-
-
-
-
-
+            continue;
+        }
     }
 
     std::cout
@@ -471,17 +421,15 @@ if (!b3dmWriter.writeB3DM(glbFile, b3dmFile))
         << totalAssigned
         << std::endl;
 
-        TilesetWriter tilesetWriter;
+    TilesetWriter tilesetWriter;
 
-tilesetWriter.writeTileset(
-    tiles,
-    tileElevations,
-    workspace + "/tileset.json"
-);
+    tilesetWriter.writeTileset(
+        tiles,
+        tileElevations,
+        workspace + "/tileset.json");
 
     return 0;
 }
-
 
 void option2_GenerateTerrainInput()
 {
@@ -498,7 +446,7 @@ void option2_GenerateTerrainInput()
 
     bool hasTerrain = false;
 
-    for (const auto& entry : fs::directory_iterator(workspace + "/terrain_input"))
+    for (const auto &entry : fs::directory_iterator(workspace + "/terrain_input"))
     {
         if (entry.path().extension() == ".json")
         {
@@ -531,7 +479,7 @@ void option2_GenerateTerrainInput()
         }
         else if (action == 2)
         {
-            for (const auto& entry : fs::directory_iterator(workspace + "/terrain_input"))
+            for (const auto &entry : fs::directory_iterator(workspace + "/terrain_input"))
             {
                 fs::remove(entry.path());
             }
@@ -546,8 +494,8 @@ void option2_GenerateTerrainInput()
         return;
     }
 
-    const auto& nodes = reader.getNodes();
-    const auto& buildings = reader.getBuildings();
+    const auto &nodes = reader.getNodes();
+    const auto &buildings = reader.getBuildings();
 
     TileBuilder tileBuilder;
     auto tiles = tileBuilder.buildTiles(buildings, nodes, 250.0);
@@ -568,8 +516,7 @@ void option2_GenerateTerrainInput()
             tiles[tileIndex],
             buildings,
             nodes,
-            terrainFile
-        );
+            terrainFile);
 
         generated++;
     }
@@ -578,8 +525,6 @@ void option2_GenerateTerrainInput()
               << generated
               << std::endl;
 }
-
-
 
 void option3_GenerateElevation()
 {
@@ -646,8 +591,6 @@ void option3_GenerateElevation()
 
     std::cout << "Elevation JSON files generated successfully.\\n";
 }
-
-
 
 void option4_GenerateGLB()
 {
@@ -726,7 +669,7 @@ void option4_GenerateGLB()
 
         if (mode == 2)
         {
-            for (const auto& entry : fs::directory_iterator(workspace + "/glb"))
+            for (const auto &entry : fs::directory_iterator(workspace + "/glb"))
             {
                 fs::remove(entry.path());
             }
@@ -741,8 +684,8 @@ void option4_GenerateGLB()
         return;
     }
 
-    const auto& nodes = reader.getNodes();
-    const auto& buildings = reader.getBuildings();
+    const auto &nodes = reader.getNodes();
+    const auto &buildings = reader.getBuildings();
 
     TileBuilder tileBuilder;
     auto tiles = tileBuilder.buildTiles(buildings, nodes, 250.0);
@@ -775,7 +718,7 @@ void option4_GenerateGLB()
 
         for (int buildingIndex : tiles[tileIndex].buildingIndices)
         {
-            const Building& b = buildings[buildingIndex];
+            const Building &b = buildings[buildingIndex];
 
             std::vector<Point2D> polygon;
 
@@ -789,9 +732,7 @@ void option4_GenerateGLB()
                 polygon.push_back(
                     converter.toLocal(
                         it->second.lat,
-                        it->second.lon
-                    )
-                );
+                        it->second.lon));
             }
 
             if (polygon.size() < 3)
@@ -818,8 +759,7 @@ void option4_GenerateGLB()
             mesh.appendExtrudedBuilding(
                 polygon,
                 h,
-                shiftedTerrain
-            );
+                shiftedTerrain);
         }
 
         if (mesh.getVertices().empty())
@@ -894,7 +834,7 @@ void option5_GenerateB3DM()
 
         if (mode == 2)
         {
-            for (const auto& entry : fs::directory_iterator(workspace + "/b3dm"))
+            for (const auto &entry : fs::directory_iterator(workspace + "/b3dm"))
             {
                 fs::remove(entry.path());
             }
@@ -904,7 +844,7 @@ void option5_GenerateB3DM()
     B3DMWriter writer;
     size_t generated = 0;
 
-    for (const auto& entry : fs::directory_iterator(workspace + "/glb"))
+    for (const auto &entry : fs::directory_iterator(workspace + "/glb"))
     {
         if (entry.path().extension() != ".glb")
             continue;
@@ -931,8 +871,8 @@ void option5_GenerateB3DM()
         return;
     }
 
-    const auto& nodes = reader.getNodes();
-    const auto& buildings = reader.getBuildings();
+    const auto &nodes = reader.getNodes();
+    const auto &buildings = reader.getBuildings();
 
     TileBuilder tileBuilder;
     auto tiles = tileBuilder.buildTiles(buildings, nodes, 250.0);
@@ -955,8 +895,7 @@ void option5_GenerateB3DM()
     tilesetWriter.writeTileset(
         tiles,
         tileElevations,
-        workspace + "/tileset.json"
-    );
+        workspace + "/tileset.json");
 
     std::cout << "\nB3DM files generated: "
               << generated
@@ -972,7 +911,6 @@ void option6_ExternalGLBTo3DTiles()
         << "OPTION 6 : External GLB -> 3D Tiles\n"
         << "==================================================\n";
 
-
     // --------------------------------------------------
     // STEP 1: Choose GLB
     // --------------------------------------------------
@@ -981,7 +919,6 @@ void option6_ExternalGLBTo3DTiles()
 
     if (glbFile.empty())
         return;
-
 
     // --------------------------------------------------
     // STEP 2: Get model name
@@ -997,12 +934,10 @@ void option6_ExternalGLBTo3DTiles()
     std::string modelName =
         glbPath.stem().string();
 
-
     std::cout
         << "\nSelected model: "
         << glbPath.filename().string()
         << "\n";
-
 
     // --------------------------------------------------
     // STEP 3: Enter geographic position
@@ -1021,7 +956,6 @@ void option6_ExternalGLBTo3DTiles()
 
     std::cin >> longitude;
 
-
     // --------------------------------------------------
     // STEP 4: Automatically find terrain elevation
     // --------------------------------------------------
@@ -1032,20 +966,11 @@ void option6_ExternalGLBTo3DTiles()
     std::string elevationFile =
         "../output/" + modelName + "_terrain.json";
 
-
     std::string terrainCommand =
-        "node ../elevations/sampleExternalGLB.js "
-        + std::to_string(latitude)
-        + " "
-        + std::to_string(longitude)
-        + " > \""
-        + elevationFile
-        + "\"";
-
+        "node ../elevations/sampleExternalGLB.js " + std::to_string(latitude) + " " + std::to_string(longitude) + " > \"" + elevationFile + "\"";
 
     int terrainResult =
         system(terrainCommand.c_str());
-
 
     if (terrainResult != 0)
     {
@@ -1054,7 +979,6 @@ void option6_ExternalGLBTo3DTiles()
 
         return;
     }
-
 
     // --------------------------------------------------
     // STEP 5: Read elevation from generated file
@@ -1070,7 +994,6 @@ void option6_ExternalGLBTo3DTiles()
         return;
     }
 
-
     std::stringstream terrainBuffer;
 
     terrainBuffer
@@ -1081,7 +1004,6 @@ void option6_ExternalGLBTo3DTiles()
 
     terrainInput.close();
 
-
     // --------------------------------------------------
     // Find:
     //
@@ -1089,11 +1011,9 @@ void option6_ExternalGLBTo3DTiles()
     // --------------------------------------------------
 
     std::regex elevationRegex(
-        R"(Terrain elevation:\s*([-0-9.]+))"
-    );
+        R"(Terrain elevation:\s*([-0-9.]+))");
 
     std::smatch elevationMatch;
-
 
     if (!std::regex_search(
             terrainText,
@@ -1112,23 +1032,19 @@ void option6_ExternalGLBTo3DTiles()
         return;
     }
 
-
     double elevation =
         std::stod(elevationMatch[1]);
-
 
     std::cout
         << "\nAutomatically detected elevation: "
         << elevation
         << " m\n";
 
-
     // --------------------------------------------------
     // Remove temporary terrain output
     // --------------------------------------------------
 
     fs::remove(elevationFile);
-
 
     // --------------------------------------------------
     // STEP 6: Create output directory
@@ -1145,24 +1061,19 @@ void option6_ExternalGLBTo3DTiles()
     const std::string outputDirectory =
         "../output/" + modelName;
 
-
     fs::create_directories(
-        outputDirectory
-    );
-
+        outputDirectory);
 
     std::cout
         << "\nOutput directory:\n"
         << outputDirectory
         << "\n";
 
-
     // --------------------------------------------------
     // STEP 7: Convert GLB -> B3DM + tileset.json
     // --------------------------------------------------
 
     ExternalTilesetWriter writer;
-
 
     if (!writer.createTilesetFromGLB(
             glbFile,
@@ -1177,7 +1088,6 @@ void option6_ExternalGLBTo3DTiles()
 
         return;
     }
-
 
     // --------------------------------------------------
     // STEP 8: Success
@@ -1214,8 +1124,6 @@ void option6_ExternalGLBTo3DTiles()
         << "\n";
 }
 
-
-
 int main()
 {
     while (true)
@@ -1228,12 +1136,12 @@ int main()
         std::cout << "3. Generate elevation JSON only\n";
         std::cout << "4. Generate GLB models only\n";
         std::cout << "5. Convert GLB models to B3DM\n";
-      
-std::cout
-    << "6. External GLB -> 3D Tiles\n";
 
-std::cout
-    << "7. Add External GLB -> Existing Tileset\n";
+        std::cout
+            << "6. External GLB -> 3D Tiles\n";
+
+        std::cout
+            << "7. Add External GLB -> Existing Tileset\n";
 
         std::cout << "8. Exit\n\n";
 
@@ -1243,39 +1151,38 @@ std::cout
 
         switch (choice)
         {
-            case 1:
-                option1_CompletePipeline();
-                break;
+        case 1:
+            option1_CompletePipeline();
+            break;
 
-            case 2:
-                option2_GenerateTerrainInput();
-                break;
+        case 2:
+            option2_GenerateTerrainInput();
+            break;
 
-            case 3:
-                option3_GenerateElevation();
-                break;
+        case 3:
+            option3_GenerateElevation();
+            break;
 
-            case 4:
-                option4_GenerateGLB();
-                break;
+        case 4:
+            option4_GenerateGLB();
+            break;
 
-            case 5:
-                option5_GenerateB3DM();
-                break;
+        case 5:
+            option5_GenerateB3DM();
+            break;
 
-            case 6:
-    option6_ExternalGLBTo3DTiles();
-    break;
-    case 7:
-    std::cout
-        << "\nOption 7 is not implemented yet.\n";
-    break;
+        case 6:
+            option6_ExternalGLBTo3DTiles();
+            break;
+        case 7:
+            option7_AddExternalGLBToExistingTileset();
+            break;
 
-case 8:
-    return 0;
+        case 8:
+            return 0;
 
-            default:
-                std::cout << "Invalid choice.\n";
+        default:
+            std::cout << "Invalid choice.\n";
         }
     }
 }
