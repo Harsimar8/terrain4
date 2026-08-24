@@ -25,4 +25,5 @@ add_executable(osm_to_tiles
     src/GLTFWriter.cpp
      src/B3DMWriter.cpp
      src/TilesetWriter.cpp
+     src/ExternalTilesetWriter.cpp
  )

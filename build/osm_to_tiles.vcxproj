@@ -374,6 +374,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
     <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\GLTFWriter.cpp" />
     <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\B3DMWriter.cpp" />
     <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\TilesetWriter.cpp" />
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\ExternalTilesetWriter.cpp" />
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>

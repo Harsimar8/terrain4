@@ -13,6 +13,9 @@
 #include "TilesetWriter.h"
 #include "iomanip"
 #include <filesystem>
+#include <algorithm>
+#include <vector>
+#include "ExternalTilesetWriter.h"
 
 
 namespace fs = std::filesystem;
@@ -84,6 +87,7 @@ void option2_GenerateTerrainInput();
 void option3_GenerateElevation();
 void option4_GenerateGLB();
 void option5_GenerateB3DM();
+void option6_ExternalGLBTo3DTiles();
 
 std::string chooseOSMFile()
 {
@@ -110,6 +114,99 @@ std::string getWorkspaceName(const std::string& osmFile)
 {
     fs::path p(osmFile);
     return p.stem().string();      // dehradun_buildings.osm -> dehradun_buildings
+}
+std::string chooseExternalGLB()
+{
+    const std::string glbDirectory = "../data/glbs";
+
+    if (!fs::exists(glbDirectory))
+    {
+        std::cout
+            << "\nERROR: GLB directory does not exist:\n"
+            << glbDirectory
+            << "\n";
+
+        return "";
+    }
+
+
+    std::vector<fs::path> glbFiles;
+
+    for (const auto& entry :
+         fs::directory_iterator(glbDirectory))
+    {
+        if (!entry.is_regular_file())
+            continue;
+
+        if (entry.path().extension() == ".glb")
+        {
+            glbFiles.push_back(entry.path());
+        }
+    }
+
+
+    if (glbFiles.empty())
+    {
+        std::cout
+            << "\nNo GLB files found in:\n"
+            << glbDirectory
+            << "\n";
+
+        return "";
+    }
+
+
+    std::sort(
+        glbFiles.begin(),
+        glbFiles.end()
+    );
+
+
+    std::cout
+        << "\nAvailable external GLB models:\n"
+        << "----------------------------------------\n";
+
+
+    for (size_t i = 0;
+         i < glbFiles.size();
+         ++i)
+    {
+        std::cout
+            << (i + 1)
+            << ". "
+            << glbFiles[i].filename().string()
+            << "\n";
+    }
+
+
+    std::cout
+        << "\n0. Cancel\n\n";
+
+
+    int choice;
+
+    std::cout
+        << "Select GLB model: ";
+
+    std::cin >> choice;
+
+
+    if (choice == 0)
+        return "";
+
+
+    if (choice < 1 ||
+        choice >
+        static_cast<int>(glbFiles.size()))
+    {
+        std::cout
+            << "Invalid selection.\n";
+
+        return "";
+    }
+
+
+    return glbFiles[choice - 1].string();
 }
 
 
@@ -868,6 +965,255 @@ void option5_GenerateB3DM()
     std::cout << "tileset.json generated successfully.\n";
 }
 
+void option6_ExternalGLBTo3DTiles()
+{
+    std::cout
+        << "\n==================================================\n"
+        << "OPTION 6 : External GLB -> 3D Tiles\n"
+        << "==================================================\n";
+
+
+    // --------------------------------------------------
+    // STEP 1: Choose GLB
+    // --------------------------------------------------
+
+    std::string glbFile = chooseExternalGLB();
+
+    if (glbFile.empty())
+        return;
+
+
+    // --------------------------------------------------
+    // STEP 2: Get model name
+    // Example:
+    //
+    // ../data/glbs/radar.glb
+    //
+    // modelName = radar
+    // --------------------------------------------------
+
+    fs::path glbPath(glbFile);
+
+    std::string modelName =
+        glbPath.stem().string();
+
+
+    std::cout
+        << "\nSelected model: "
+        << glbPath.filename().string()
+        << "\n";
+
+
+    // --------------------------------------------------
+    // STEP 3: Enter geographic position
+    // --------------------------------------------------
+
+    double latitude;
+    double longitude;
+
+    std::cout
+        << "\nEnter latitude: ";
+
+    std::cin >> latitude;
+
+    std::cout
+        << "Enter longitude: ";
+
+    std::cin >> longitude;
+
+
+    // --------------------------------------------------
+    // STEP 4: Automatically find terrain elevation
+    // --------------------------------------------------
+
+    std::cout
+        << "\nFinding terrain elevation automatically...\n";
+
+    std::string elevationFile =
+        "../output/" + modelName + "_terrain.json";
+
+
+    std::string terrainCommand =
+        "node ../elevations/sampleExternalGLB.js "
+        + std::to_string(latitude)
+        + " "
+        + std::to_string(longitude)
+        + " > \""
+        + elevationFile
+        + "\"";
+
+
+    int terrainResult =
+        system(terrainCommand.c_str());
+
+
+    if (terrainResult != 0)
+    {
+        std::cout
+            << "\nERROR: Terrain sampling failed.\n";
+
+        return;
+    }
+
+
+    // --------------------------------------------------
+    // STEP 5: Read elevation from generated file
+    // --------------------------------------------------
+
+    std::ifstream terrainInput(elevationFile);
+
+    if (!terrainInput.is_open())
+    {
+        std::cout
+            << "\nERROR: Could not read terrain result.\n";
+
+        return;
+    }
+
+
+    std::stringstream terrainBuffer;
+
+    terrainBuffer
+        << terrainInput.rdbuf();
+
+    std::string terrainText =
+        terrainBuffer.str();
+
+    terrainInput.close();
+
+
+    // --------------------------------------------------
+    // Find:
+    //
+    // Terrain elevation: 607.90 m
+    // --------------------------------------------------
+
+    std::regex elevationRegex(
+        R"(Terrain elevation:\s*([-0-9.]+))"
+    );
+
+    std::smatch elevationMatch;
+
+
+    if (!std::regex_search(
+            terrainText,
+            elevationMatch,
+            elevationRegex))
+    {
+        std::cout
+            << "\nERROR: Could not find elevation "
+               "in terrain sampler output.\n";
+
+        std::cout
+            << "\nTerrain sampler output:\n"
+            << terrainText
+            << "\n";
+
+        return;
+    }
+
+
+    double elevation =
+        std::stod(elevationMatch[1]);
+
+
+    std::cout
+        << "\nAutomatically detected elevation: "
+        << elevation
+        << " m\n";
+
+
+    // --------------------------------------------------
+    // Remove temporary terrain output
+    // --------------------------------------------------
+
+    fs::remove(elevationFile);
+
+
+    // --------------------------------------------------
+    // STEP 6: Create output directory
+    //
+    // Example:
+    //
+    // radar.glb
+    //
+    // becomes:
+    //
+    // ../output/radar/
+    // --------------------------------------------------
+
+    const std::string outputDirectory =
+        "../output/" + modelName;
+
+
+    fs::create_directories(
+        outputDirectory
+    );
+
+
+    std::cout
+        << "\nOutput directory:\n"
+        << outputDirectory
+        << "\n";
+
+
+    // --------------------------------------------------
+    // STEP 7: Convert GLB -> B3DM + tileset.json
+    // --------------------------------------------------
+
+    ExternalTilesetWriter writer;
+
+
+    if (!writer.createTilesetFromGLB(
+            glbFile,
+            outputDirectory,
+            modelName,
+            latitude,
+            longitude,
+            elevation))
+    {
+        std::cout
+            << "\nExternal GLB conversion failed.\n";
+
+        return;
+    }
+
+
+    // --------------------------------------------------
+    // STEP 8: Success
+    // --------------------------------------------------
+
+    std::cout
+        << "\n========================================\n"
+        << "External model successfully converted!\n"
+        << "========================================\n";
+
+    std::cout
+        << "Model     : "
+        << modelName
+        << "\n";
+
+    std::cout
+        << "Latitude  : "
+        << latitude
+        << "\n";
+
+    std::cout
+        << "Longitude : "
+        << longitude
+        << "\n";
+
+    std::cout
+        << "Elevation : "
+        << elevation
+        << " m\n";
+
+    std::cout
+        << "Output    : "
+        << outputDirectory
+        << "\n";
+}
+
 
 
 int main()
@@ -882,7 +1228,14 @@ int main()
         std::cout << "3. Generate elevation JSON only\n";
         std::cout << "4. Generate GLB models only\n";
         std::cout << "5. Convert GLB models to B3DM\n";
-        std::cout << "6. Exit\n\n";
+      
+std::cout
+    << "6. External GLB -> 3D Tiles\n";
+
+std::cout
+    << "7. Add External GLB -> Existing Tileset\n";
+
+        std::cout << "8. Exit\n\n";
 
         int choice;
         std::cout << "Enter choice: ";
@@ -911,7 +1264,15 @@ int main()
                 break;
 
             case 6:
-                return 0;
+    option6_ExternalGLBTo3DTiles();
+    break;
+    case 7:
+    std::cout
+        << "\nOption 7 is not implemented yet.\n";
+    break;
+
+case 8:
+    return 0;
 
             default:
                 std::cout << "Invalid choice.\n";
