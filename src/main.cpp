@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <vector>
 #include "ExternalTilesetWriter.h"
+#include "TilesetMerger.h"
 
 namespace fs = std::filesystem;
 
@@ -195,6 +196,97 @@ std::string chooseExternalGLB()
     }
 
     return glbFiles[choice - 1].string();
+}
+
+std::string chooseExistingWorkspace()
+{
+    const std::string outputDirectory = "../output";
+
+    if (!fs::exists(outputDirectory))
+    {
+        std::cout
+            << "\nERROR: Output directory does not exist:\n"
+            << outputDirectory
+            << "\n";
+
+        return "";
+    }
+
+    std::vector<fs::path> workspaces;
+
+    // Find folders inside ../output
+    for (const auto &entry :
+         fs::directory_iterator(outputDirectory))
+    {
+        if (!entry.is_directory())
+            continue;
+
+        // We only want workspaces that already contain tileset.json
+        fs::path tilesetFile =
+            entry.path() / "tileset.json";
+
+        if (fs::exists(tilesetFile))
+        {
+            workspaces.push_back(entry.path());
+        }
+    }
+
+    if (workspaces.empty())
+    {
+        std::cout
+            << "\nNo existing 3D Tiles workspaces found.\n";
+
+        std::cout
+            << "A workspace must contain:\n"
+            << "../output/<workspace>/tileset.json\n";
+
+        return "";
+    }
+
+    // Sort alphabetically
+    std::sort(
+        workspaces.begin(),
+        workspaces.end());
+
+    std::cout
+        << "\nAvailable existing workspaces:\n"
+        << "----------------------------------------\n";
+
+    for (size_t i = 0;
+         i < workspaces.size();
+         ++i)
+    {
+        std::cout
+            << (i + 1)
+            << ". "
+            << workspaces[i].filename().string()
+            << "\n";
+    }
+
+    std::cout
+        << "\n0. Cancel\n\n";
+
+    int choice;
+
+    std::cout
+        << "Select workspace: ";
+
+    std::cin >> choice;
+
+    if (choice == 0)
+        return "";
+
+    if (choice < 1 ||
+        choice >
+            static_cast<int>(workspaces.size()))
+    {
+        std::cout
+            << "Invalid selection.\n";
+
+        return "";
+    }
+
+    return workspaces[choice - 1].string();
 }
 
 int option1_CompletePipeline()
@@ -1123,6 +1215,287 @@ void option6_ExternalGLBTo3DTiles()
         << outputDirectory
         << "\n";
 }
+void option7_AddExternalGLBToExistingTileset()
+{
+    std::cout
+        << "\n==================================================\n"
+        << "OPTION 7 : Add External GLB -> Existing Tileset\n"
+        << "==================================================\n";
+
+    // --------------------------------------------------
+    // STEP 1: Choose existing workspace
+    // --------------------------------------------------
+
+    std::string workspace =
+        chooseExistingWorkspace();
+
+    if (workspace.empty())
+        return;
+
+    // --------------------------------------------------
+    // STEP 2: Choose external GLB
+    // --------------------------------------------------
+
+    std::string glbFile =
+        chooseExternalGLB();
+
+    if (glbFile.empty())
+        return;
+
+    fs::path glbPath(glbFile);
+
+    std::string modelName =
+        glbPath.stem().string();
+
+    std::cout
+        << "\nSelected external model: "
+        << glbPath.filename().string()
+        << "\n";
+
+    // --------------------------------------------------
+    // STEP 3: Check existing tileset
+    // --------------------------------------------------
+
+    std::string existingTileset =
+        workspace + "/tileset.json";
+
+    if (!fs::exists(existingTileset))
+    {
+        std::cout
+            << "\nERROR: Existing tileset.json not found:\n"
+            << existingTileset
+            << "\n";
+
+        return;
+    }
+
+    std::cout
+        << "\nExisting tileset found:\n"
+        << existingTileset
+        << "\n";
+
+    // --------------------------------------------------
+    // STEP 4: Enter geographic position
+    // --------------------------------------------------
+
+    double latitude;
+    double longitude;
+
+    std::cout
+        << "\nEnter latitude: ";
+
+    std::cin >> latitude;
+
+    std::cout
+        << "Enter longitude: ";
+
+    std::cin >> longitude;
+
+    // --------------------------------------------------
+    // STEP 5: Automatically find terrain elevation
+    // --------------------------------------------------
+
+    std::cout
+        << "\nFinding terrain elevation automatically...\n";
+
+    std::string elevationFile =
+        "../output/" +
+        modelName +
+        "_terrain.json";
+
+    std::string terrainCommand =
+        "node ../elevations/sampleExternalGLB.js " +
+        std::to_string(latitude) +
+        " " +
+        std::to_string(longitude) +
+        " > \"" +
+        elevationFile +
+        "\"";
+
+    int terrainResult =
+        system(terrainCommand.c_str());
+
+    if (terrainResult != 0)
+    {
+        std::cout
+            << "\nERROR: Terrain sampling failed.\n";
+
+        return;
+    }
+
+    // --------------------------------------------------
+    // STEP 6: Read elevation
+    // --------------------------------------------------
+
+    std::ifstream terrainInput(
+        elevationFile);
+
+    if (!terrainInput.is_open())
+    {
+        std::cout
+            << "\nERROR: Could not read terrain result.\n";
+
+        return;
+    }
+
+    std::stringstream terrainBuffer;
+
+    terrainBuffer
+        << terrainInput.rdbuf();
+
+    std::string terrainText =
+        terrainBuffer.str();
+
+    terrainInput.close();
+
+    // --------------------------------------------------
+    // Find:
+    //
+    // Terrain elevation: 607.90 m
+    // --------------------------------------------------
+
+    std::regex elevationRegex(
+        R"(Terrain elevation:\s*([-0-9.]+))");
+
+    std::smatch elevationMatch;
+
+    if (!std::regex_search(
+            terrainText,
+            elevationMatch,
+            elevationRegex))
+    {
+        std::cout
+            << "\nERROR: Could not find elevation "
+               "in terrain sampler output.\n";
+
+        std::cout
+            << "\nTerrain sampler output:\n"
+            << terrainText
+            << "\n";
+
+        return;
+    }
+
+    double elevation =
+        std::stod(elevationMatch[1]);
+
+    std::cout
+        << "\nAutomatically detected elevation: "
+        << elevation
+        << " m\n";
+
+    // --------------------------------------------------
+    // Remove temporary terrain output
+    // --------------------------------------------------
+
+    fs::remove(elevationFile);
+
+    // --------------------------------------------------
+    // STEP 7: Show selection
+    // --------------------------------------------------
+
+    std::cout
+        << "\n========================================\n"
+        << "OPTION 7 SELECTION COMPLETE\n"
+        << "========================================\n";
+
+    std::cout
+        << "Workspace : "
+        << workspace
+        << "\n";
+
+    std::cout
+        << "Tileset   : "
+        << existingTileset
+        << "\n";
+
+    std::cout
+        << "GLB       : "
+        << glbFile
+        << "\n";
+
+    std::cout
+        << "Model     : "
+        << modelName
+        << "\n";
+
+    std::cout
+        << "Latitude  : "
+        << latitude
+        << "\n";
+
+    std::cout
+        << "Longitude : "
+        << longitude
+        << "\n";
+
+    std::cout
+        << "Elevation : "
+        << elevation
+        << " m\n";
+
+    std::cout
+        << "========================================\n";
+
+    // --------------------------------------------------
+    // STEP 8: GLB -> B3DM -> Existing Tileset
+    // --------------------------------------------------
+
+    std::cout
+        << "\nAdding external model to existing tileset...\n";
+
+    TilesetMerger merger;
+
+    bool success =
+        merger.addExternalGLB(
+            existingTileset,
+            glbFile,
+            modelName,
+            latitude,
+            longitude,
+            elevation);
+
+    // --------------------------------------------------
+    // STEP 9: Result
+    // --------------------------------------------------
+
+    if (!success)
+    {
+        std::cout
+            << "\n========================================\n"
+            << "OPTION 7 FAILED\n"
+            << "========================================\n";
+
+        return;
+    }
+
+    std::cout
+        << "\n========================================\n"
+        << "OPTION 7 COMPLETED SUCCESSFULLY\n"
+        << "========================================\n";
+
+    std::cout
+        << "External model: "
+        << modelName
+        << "\n";
+
+    std::cout
+        << "B3DM added to:\n"
+        << workspace
+        << "/b3dm/"
+        << modelName
+        << ".b3dm\n";
+
+    std::cout
+        << "Existing tileset updated:\n"
+        << existingTileset
+        << "\n";
+
+    std::cout
+        << "========================================\n";
+}
+
+
 
 int main()
 {

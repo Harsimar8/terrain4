@@ -9,3 +9,4 @@ C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\GLTFWriter.cpp;C:\Users\De
 C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\B3DMWriter.cpp;C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\build\osm_to_tiles.dir\Debug\B3DMWriter.obj
 C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\TilesetWriter.cpp;C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\build\osm_to_tiles.dir\Debug\TilesetWriter.obj
 C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\ExternalTilesetWriter.cpp;C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\build\osm_to_tiles.dir\Debug\ExternalTilesetWriter.obj
+C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\TilesetMerger.cpp;C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\build\osm_to_tiles.dir\Debug\TilesetMerger.obj

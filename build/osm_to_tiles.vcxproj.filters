@@ -34,6 +34,9 @@
     <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\ExternalTilesetWriter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\src\TilesetMerger.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="C:\Users\Dell\Desktop\ari_tasks\15aug\new_terrain\CMakeLists.txt" />
